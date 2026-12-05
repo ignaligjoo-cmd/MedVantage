@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Stock movement history · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h1>Stock movement history</h1><p class="text-muted">A ledger of receipts, dispensing and physical-count adjustments.</p></div><a class="btn btn-primary" href="{{ url_for('inventory.receive') }}">+ Receive stock</a></div>
+<div class="panel table-responsive">
+  <table class="table align-middle"><thead><tr><th>Date / time</th><th>Medicine & batch</th><th>Movement</th><th>Change</th><th>Reference</th><th>Processed by</th><th>Notes</th></tr></thead><tbody>
+  {% for movement in movements %}
+    <tr>
+      <td>{{ movement.created_at.strftime('%d %b %Y %H:%M') if movement.created_at else '—' }}</td>
+      <td><div class="fw-semibold">{{ movement.batch.medicine.generic_name }}</div><small class="text-muted">{{ movement.batch.batch_number }}</small></td>
+      <td><span class="status {% if movement.quantity_change > 0 %}status-good{% elif movement.quantity_change < 0 %}status-warning{% else %}status-neutral{% endif %}">{{ movement.movement_type.replace('_', ' ')|title }}</span></td>
+      <td class="fw-semibold {% if movement.quantity_change > 0 %}text-success{% elif movement.quantity_change < 0 %}text-danger{% endif %}">{{ '+' if movement.quantity_change > 0 else '' }}{{ movement.quantity_change }}</td>
+      <td><code>{{ movement.reference or '—' }}</code></td>
+      <td>{{ movement.user.full_name if movement.user else 'System' }}</td>
+      <td class="movement-notes">{{ movement.notes or '—' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted py-5">No stock movements have been recorded yet.</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="table-footer">Showing the latest 250 stock movements.</div>
+</div>
+{% endblock %}

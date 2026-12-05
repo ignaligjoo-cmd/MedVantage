@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Medicine catalog · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>Medicine catalog</h1><p class="text-muted">Maintain medicine identities and barcode assignments.</p></div>{% if current_user.role in ['admin','pharmacist','inventory'] %}<a class="btn btn-primary" href="{{ url_for('medicines.create') }}">+ Add medicine</a>{% endif %}</div>
+<form class="searchbar mb-3"><input class="form-control" name="q" value="{{ term }}" placeholder="Search generic or brand name"><button class="btn btn-outline-secondary">Search</button></form>
+<div class="panel table-responsive"><table class="table align-middle"><thead><tr><th>Generic name</th><th>Brand</th><th>Strength</th><th>Form</th><th>Barcode(s)</th><th>Stock</th><th>Actions</th></tr></thead><tbody>
+{% for med in medicines %}<tr><td class="fw-semibold">{{ med.generic_name }}</td><td>{{ med.brand_name or "—" }}</td><td>{{ med.strength or "—" }}</td><td>{{ med.dosage_form or "—" }}</td><td>{% for code in med.barcodes %}<div><code>{{ code.code }}</code> <small class="text-muted">{{ code.symbology }}</small></div>{% else %}—{% endfor %}</td><td>{{ med.total_stock }}</td><td>{% if current_user.role in ['admin','pharmacist','inventory'] %}<div class="d-flex gap-1"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('medicines.edit', medicine_id=med.id) }}">Edit</a><form method="post" action="{{ url_for('medicines.archive', medicine_id=med.id) }}" onsubmit="return confirm('Archive this medicine? Historical records will be preserved.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Archive</button></form></div>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-5">No medicines found. Add your first medicine.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

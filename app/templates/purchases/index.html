@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Purchasing · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PROCUREMENT</p><h1>Purchase orders</h1><p class="text-muted">Create orders, track deliveries and receive stock into batches.</p></div><a class="btn btn-primary" href="{{ url_for('operations.purchase_new') }}">+ New purchase order</a></div>
+<div class="panel table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Reference</th><th>Supplier</th><th>Created</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for purchase in purchases %}
+      <tr>
+        <td class="fw-semibold">{{ purchase.reference_number }}</td>
+        <td>{{ purchase.supplier.name if purchase.supplier else 'Supplier missing' }}</td>
+        <td>{{ purchase.created_at.strftime('%d %b %Y') }}</td>
+        <td>{{ purchase.total_ordered_units }}</td><td>{{ purchase.total_received_units }}</td><td>{{ purchase.outstanding_units }}</td>
+        <td>
+          {% if purchase.status == 'RECEIVED' %}<span class="status status-good">Received</span>
+          {% elif purchase.status == 'PARTIALLY_RECEIVED' %}<span class="status status-warning">Partially received</span>
+          {% elif purchase.status == 'CANCELLED' %}<span class="status status-danger">Cancelled</span>
+          {% elif purchase.status == 'ORDERED' %}<span class="status status-info">Ordered</span>
+          {% else %}<span class="status status-neutral">Draft</span>{% endif %}
+        </td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('operations.purchase_detail', purchase_id=purchase.id) }}">Open</a></td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="text-center text-muted py-5">No purchase orders yet. Create your first order to begin tracking supplier deliveries.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

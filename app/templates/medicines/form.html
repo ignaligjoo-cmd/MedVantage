@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit medicine' if medicine else 'Add medicine' }} · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>{{ 'Edit medicine' if medicine else 'Add medicine' }}</h1><p class="text-muted">Register medicine information and barcode identification.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('medicines.index') }}">Back</a></div>
+<div class="panel form-panel"><form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label">Generic name *</label><input class="form-control" name="generic_name" value="{{ medicine.generic_name if medicine else '' }}" required maxlength="160"></div>
+<div class="col-md-6"><label class="form-label">Brand name</label><input class="form-control" name="brand_name" value="{{ medicine.brand_name if medicine else '' }}" maxlength="160"></div>
+<div class="col-md-4"><label class="form-label">Strength</label><input class="form-control" name="strength" value="{{ medicine.strength if medicine else '' }}" maxlength="80" placeholder="e.g. 500 mg"></div>
+<div class="col-md-4"><label class="form-label">Dosage form</label><input class="form-control" name="dosage_form" value="{{ medicine.dosage_form if medicine else '' }}" maxlength="80" placeholder="Tablet, capsule, syrup..."></div>
+<div class="col-md-4"><label class="form-label">Category</label><input class="form-control" name="category" value="{{ medicine.category if medicine else '' }}" maxlength="100"></div>
+<div class="col-md-6"><label class="form-label">Manufacturer</label><input class="form-control" name="manufacturer" value="{{ medicine.manufacturer if medicine else '' }}" maxlength="160"></div>
+<div class="col-md-6"><label class="form-label">Minimum stock</label><input class="form-control" type="number" min="0" name="minimum_stock" value="{{ medicine.minimum_stock if medicine else 10 }}" required></div>
+<div class="col-md-8"><label class="form-label">Barcode value</label><input class="form-control" id="barcodeInput" name="barcode" value="{{ medicine.barcodes[0].code if medicine and medicine.barcodes else '' }}" autocomplete="off" placeholder="Scan with USB scanner or type code" maxlength="64"></div>
+<div class="col-md-4"><label class="form-label">Symbology</label><select class="form-select" name="symbology">{% set selected_sym = medicine.barcodes[0].symbology if medicine and medicine.barcodes else 'UNKNOWN' %}{% for value in ['UNKNOWN','CODE_128','EAN_13','EAN_8','UPC_A','DATA_MATRIX'] %}<option value="{{ value }}" {% if selected_sym == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_internal" id="isInternal" {% if medicine and medicine.barcodes and medicine.barcodes[0].is_internal %}checked{% endif %}><label class="form-check-label" for="isInternal">This is a custom internal barcode (e.g. Code 128). It is not a retail GTIN.</label></div></div>
+</div><div class="alert alert-info mt-3 mb-0">Internal barcode values are looked up exactly as stored. They are not rejected by GTIN checksum validation.</div>
+<div class="mt-4 d-flex gap-2"><button class="btn btn-primary">{{ 'Save changes' if medicine else 'Save medicine' }}</button><a class="btn btn-light" href="{{ url_for('medicines.index') }}">Cancel</a></div>
+</form></div>
+{% endblock %}

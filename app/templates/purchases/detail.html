@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ purchase.reference_number }} · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">PURCHASE ORDER</p><h1>{{ purchase.reference_number }}</h1><p class="text-muted">Supplier: {{ purchase.supplier.name if purchase.supplier else 'Not assigned' }} · Created {{ purchase.created_at.strftime('%d %b %Y, %I:%M %p') }}</p></div>
+  <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{{ url_for('operations.purchases') }}">All orders</a>
+  {% if purchase.status == 'DRAFT' %}<a class="btn btn-outline-primary" href="{{ url_for('operations.purchase_edit', purchase_id=purchase.id) }}">Edit draft</a>{% endif %}
+  {% if purchase.status in ['ORDERED','PARTIALLY_RECEIVED'] %}<a class="btn btn-primary" href="{{ url_for('operations.purchase_receive', purchase_id=purchase.id) }}">Receive delivery</a>{% endif %}</div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Status</span><strong class="h4">{{ purchase.status.replace('_',' ')|title }}</strong><small>Order progress</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Units ordered</span><strong>{{ purchase.total_ordered_units }}</strong><small>Across all order lines</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Units received</span><strong>{{ purchase.total_received_units }}</strong><small>Added to inventory</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Outstanding</span><strong>{{ purchase.outstanding_units }}</strong><small>Still expected from supplier</small></div></div>
+</div>
+<div class="panel mb-3">
+  <div class="panel-heading"><div><h2>Ordered items</h2><p>Received quantities are updated when delivery receipts are posted.</p></div></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Medicine</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th>Unit cost</th></tr></thead><tbody>
+  {% for item in purchase.items %}<tr><td><div class="fw-semibold">{{ item.medicine.generic_name }}</div><small class="text-muted">{{ item.medicine.brand_name or '' }} {{ item.medicine.strength or '' }} {{ item.medicine.dosage_form or '' }}</small></td><td>{{ item.quantity }}</td><td>{{ item.received_quantity }}</td><td>{{ item.outstanding_quantity }}</td><td>{{ '₱{:,.2f}'.format(item.unit_cost) if item.unit_cost is not none else '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if purchase.notes %}<p class="small text-muted mb-0 mt-3"><strong>Notes:</strong> {{ purchase.notes }}</p>{% endif %}
+</div>
+<div class="panel mb-3">
+  <div class="panel-heading"><div><h2>Delivery receipts</h2><p>Each receipt is traceable to the stock batches created or updated.</p></div></div>
+  {% for receipt in purchase.receipts %}
+    <div class="border rounded-3 p-3 mb-3">
+      <div class="d-flex justify-content-between flex-wrap gap-2"><div><strong>{{ receipt.reference_number }}</strong><div class="text-muted small">{{ receipt.received_at.strftime('%d %b %Y, %I:%M %p') }} · {{ receipt.receiver.full_name if receipt.receiver else 'System user' }}</div></div><span class="status status-good">{{ receipt.items|sum(attribute='quantity') }} units received</span></div>
+      <div class="table-responsive mt-2"><table class="table table-sm"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Quantity</th><th>Unit cost</th></tr></thead><tbody>
+      {% for receipt_item in receipt.items %}<tr><td>{{ receipt_item.purchase_item.medicine.generic_name }}</td><td><code>{{ receipt_item.batch.batch_number }}</code></td><td>{{ receipt_item.batch.expiry_date or 'Not recorded' }}</td><td>{{ receipt_item.quantity }}</td><td>{{ '₱{:,.2f}'.format(receipt_item.unit_cost) if receipt_item.unit_cost is not none else '—' }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% if receipt.notes %}<div class="small text-muted">{{ receipt.notes }}</div>{% endif %}
+    </div>
+  {% else %}<div class="empty-state py-4">No delivery receipts have been recorded yet.</div>{% endfor %}
+</div>
+{% if purchase.status in ['DRAFT','ORDERED','PARTIALLY_RECEIVED'] %}
+<div class="d-flex justify-content-end"><form method="post" action="{{ url_for('operations.purchase_cancel', purchase_id=purchase.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger" onclick="return confirm('Cancel this purchase order? Stock already received will remain in inventory.')">Cancel purchase order</button></form></div>
+{% endif %}
+{% endblock %}

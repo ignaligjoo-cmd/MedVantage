@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}MedVantage{% endblock %}</title>
+  <link href="{{ url_for('static', filename='css/framework.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">+</span><span>MedVantage</span></div>
+    <div class="nav-label">WORKSPACE</div>
+    <a href="{{ url_for('dashboard.index') }}">Overview</a>
+    <a href="{{ url_for('medicines.index') }}">Medicine catalog</a>
+    <a href="{{ url_for('inventory.index') }}">Inventory & batches</a>
+    {% if current_user.role in ['admin','pharmacist','inventory'] %}<a href="{{ url_for('inventory.receive') }}">Receive stock</a><a href="{{ url_for('inventory.movements') }}">Movement history</a>{% endif %}
+    {% if current_user.role in ['admin','pharmacist'] %}<a href="{{ url_for('inventory.dispense') }}">Record dispensing</a>{% endif %}
+    <a href="{{ url_for('barcode.scan_page') }}">Barcode scanner</a>
+    <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
+    {% if current_user.role == 'admin' %}<a href="{{ url_for('users.index') }}">User accounts</a><a href="{{ url_for('admin.audit_logs') }}">Audit log</a>{% endif %}
+    <div class="nav-label mt-4">OPERATIONS</div>
+    {% if current_user.role in ['admin','pharmacist','inventory'] %}<a href="{{ url_for('operations.purchases') }}">Purchase orders</a>{% endif %}
+    {% if current_user.role in ['admin','pharmacist','inventory','viewer'] %}<a href="{{ url_for('operations.reports') }}">Reports & analytics</a>{% endif %}
+    <div class="sidebar-bottom">
+      <small>{{ current_user.full_name }}</small>
+      <a href="{{ url_for('auth.change_password') }}" class="d-block text-white-50 small mt-2">Change password</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-light w-100 mt-2">Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><span>Medicine inventory management</span><span class="user-pill">{{ current_user.role|title }}</span></header>
+    <div class="content">
+{% else %}
+<div class="auth-shell">
+{% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+{% if current_user.is_authenticated %}
+    </div>
+  </main>
+</div>
+{% else %}
+</div>
+{% endif %}
+<script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

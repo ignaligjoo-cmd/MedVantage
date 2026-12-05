@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if supplier else 'Add' }} supplier · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SUPPLIER DIRECTORY</p><h1>{{ 'Edit supplier' if supplier else 'Add supplier' }}</h1><p class="text-muted">Keep contact information current for purchase orders and deliveries.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('suppliers.index') }}">Back</a></div>
+<div class="panel form-panel">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-7"><label class="form-label">Supplier name *</label><input class="form-control" name="name" maxlength="160" required value="{{ supplier.name if supplier else '' }}"></div>
+      <div class="col-md-5"><label class="form-label">Contact person</label><input class="form-control" name="contact_person" maxlength="120" value="{{ supplier.contact_person if supplier else '' }}"></div>
+      <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" name="email" type="email" maxlength="255" value="{{ supplier.email if supplier else '' }}"></div>
+      <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="phone" maxlength="50" value="{{ supplier.phone if supplier else '' }}"></div>
+      <div class="col-12"><label class="form-label">Address</label><textarea class="form-control" name="address" rows="3" maxlength="2000">{{ supplier.address if supplier else '' }}</textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">{{ 'Save changes' if supplier else 'Create supplier' }}</button><a class="btn btn-light" href="{{ url_for('suppliers.index') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dispense stock · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STOCK OUT</p><h1>Record dispensing</h1><p class="text-muted">Eligible stock is allocated by FEFO: earliest expiry first.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('inventory.index') }}">Back to inventory</a></div>
+<div class="panel form-panel">
+  <form method="post" id="dispenseForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label">Scan barcode (optional)</label><input class="form-control" id="dispenseBarcode" autocomplete="off" placeholder="Scan with a USB scanner and press Enter"><small class="form-hint">A registered barcode will select its medicine below. This does not replace medicine verification.</small></div>
+    <div class="mb-3"><label class="form-label">Medicine *</label><select class="form-select" id="dispenseMedicine" name="medicine_id" required><option value="">Choose medicine</option>{% for medicine in medicines %}<option value="{{ medicine.id }}" data-stock="{{ medicine.available_stock }}">{{ medicine.generic_name }}{% if medicine.brand_name %} · {{ medicine.brand_name }}{% endif %}{% if medicine.strength %} · {{ medicine.strength }}{% endif %} — eligible stock: {{ medicine.available_stock }}</option>{% endfor %}</select><div class="form-hint" id="eligibleStock"></div></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Quantity to dispense *</label><input class="form-control" type="number" name="quantity" min="1" max="100000000" required></div>
+      <div class="col-md-6"><label class="form-label">Recipient / reference</label><input class="form-control" name="recipient_reference" maxlength="120" placeholder="Optional reference number"></div>
+      <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="2" maxlength="2000"></textarea></div>
+    </div>
+    <div class="alert alert-warning mt-4 small">Expired and quarantined batches are excluded. Dispensing updates batch quantities, creates dispensing records, and writes stock movements as one database transaction. Verify the medicine and quantity before submitting.</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Confirm dispensing</button><a class="btn btn-light" href="{{ url_for('inventory.index') }}">Cancel</a></div>
+  </form>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-heading"><div><h2>Recent dispensing records</h2><p>Latest 20 recorded stock-out transactions.</p></div><a href="{{ url_for('inventory.movements') }}">Movement ledger →</a></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Reference</th><th>Date</th><th>Allocated batches</th><th>Units</th><th>Processed by</th></tr></thead><tbody>
+  {% for transaction in recent_dispensings %}<tr><td><code>{{ transaction.reference_number }}</code></td><td>{{ transaction.created_at.strftime('%d %b %Y %H:%M') if transaction.created_at else '—' }}</td><td>{% for item in transaction.items %}<div>{{ item.batch.batch_number }}: {{ item.quantity }}</div>{% endfor %}</td><td>{{ transaction.items|sum(attribute='quantity') }}</td><td>{{ transaction.processor.full_name if transaction.processor else '—' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-center text-muted py-4">No dispensing transactions yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const select = document.getElementById('dispenseMedicine');
+  const stock = document.getElementById('eligibleStock');
+  const barcodeInput = document.getElementById('dispenseBarcode');
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  function showStock() {
+    const option = select.options[select.selectedIndex];
+    stock.textContent = option && option.value ? `Eligible stock available for dispensing: ${option.dataset.stock} unit(s).` : '';
+  }
+  select.addEventListener('change', showStock);
+  barcodeInput.addEventListener('keydown', async event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const code = barcodeInput.value.trim();
+    if (!code) return;
+    try {
+      const response = await fetch('{{ url_for("barcode.lookup") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+        body: JSON.stringify({code})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.found) {
+        stock.textContent = result.message || 'Barcode not found.';
+        return;
+      }
+      select.value = String(result.medicine.id);
+      showStock();
+      if (result.medicine.total_stock !== result.medicine.available_stock && result.medicine.available_stock === 0) {
+        stock.textContent = 'No eligible stock available. All on-hand units may be expired or quarantined.';
+      }
+    } catch (_) {
+      stock.textContent = 'Barcode lookup failed. Check the application connection.';
+    }
+  });
+})();
+</script>
+{% endblock %}

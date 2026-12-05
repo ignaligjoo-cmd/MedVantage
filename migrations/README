@@ -1,0 +1,10 @@
+MedVantage database migrations.
+
+For a new empty database, run `flask --app app db upgrade`.
+For an existing Milestone 1 database that has no Alembic revision table, first run
+`flask --app app db stamp 20261204_0001`, then `flask --app app db upgrade`.
+The baseline revision intentionally represents the Milestone 1 schema; the next
+revision adds only Milestone 2 batch controls so existing data is preserved.
+
+Current schema revision: 20261205_0004
+- 20261205_0004 adds per-user session versioning and indexed audit metadata.

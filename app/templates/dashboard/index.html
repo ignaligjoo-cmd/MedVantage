@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Overview · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">OVERVIEW</p><h1>Dashboard</h1><p class="text-muted">A quick view of your medicine inventory.</p></div>{% if current_user.role in ['admin','pharmacist','inventory'] %}<a class="btn btn-primary" href="{{ url_for('medicines.create') }}">+ Add medicine</a>{% endif %}</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="stat-card"><span>Active medicines</span><strong>{{ medicine_count }}</strong><small>Registered catalog items</small></div></div>
+  <div class="col-md-4"><div class="stat-card"><span>Eligible units</span><strong>{{ available_stock }}</strong><small>Excludes expired and quarantined stock</small></div></div>
+  <div class="col-md-4"><div class="stat-card"><span>Expiry alerts</span><strong>{{ expired_count + expiring_count }}</strong><small>{{ expired_count }} expired · {{ expiring_count }} upcoming</small></div></div>
+</div>
+<div class="panel">
+  <div class="panel-heading"><div><h2>Low-stock watchlist</h2><p>Medicines whose eligible stock is at or below the minimum level.</p></div><div class="d-flex gap-3">{% if current_user.role in ['admin','pharmacist','inventory'] %}<a href="{{ url_for('inventory.receive') }}">Receive stock</a>{% endif %}<a href="{{ url_for('medicines.index') }}">View catalog →</a></div></div>
+  {% if low_stock %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Medicine</th><th>Strength</th><th>Eligible</th><th>On hand</th><th>Minimum</th></tr></thead><tbody>
+  {% for med in low_stock %}<tr><td class="fw-semibold">{{ med.generic_name }}</td><td>{{ med.strength or "—" }}</td><td><span class="status status-warning">{{ med.available_stock }}</span></td><td>{{ med.total_stock }}</td><td>{{ med.minimum_stock }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No low-stock medicines detected.</div>{% endif %}
+</div>
+{% endblock %}

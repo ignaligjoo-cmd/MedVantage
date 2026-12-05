@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Inventory & batches · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">STOCK CONTROL</p><h1>Inventory & batches</h1><p class="text-muted">Track every lot, expiry date, stock count and movement.</p></div>
+  {% if current_user.role in ['admin', 'pharmacist', 'inventory'] %}
+  <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="{{ url_for('inventory.movements') }}">Movement history</a><a class="btn btn-primary" href="{{ url_for('inventory.receive') }}">+ Receive stock</a></div>
+  {% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Expired batches</span><strong>{{ summary.expired }}</strong><small>Do not dispense</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Expiring ≤ 30 days</span><strong>{{ summary.critical }}</strong><small>Priority review</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Expiring in 31–60 days</span><strong>{{ summary.warning }}</strong><small>Plan stock rotation</small></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><span>Quarantined batches</span><strong>{{ summary.quarantined }}</strong><small>Excluded from dispensing</small></div></div>
+</div>
+<div class="panel mb-3">
+  <form class="row g-2 align-items-end" method="get">
+    <div class="col-md-6"><label class="form-label">Search medicine or batch</label><input class="form-control" name="q" value="{{ search }}" placeholder="Generic name, brand or lot number"></div>
+    <div class="col-md-4"><label class="form-label">Filter status</label><select class="form-select" name="status">
+      {% for value, label in [('all','All batches'),('expired','Expired'),('critical','Expiring ≤ 30 days'),('warning','Expiring in 31–60 days'),('upcoming','Expiring in 61–90 days'),('low','Low stock medicines'),('quarantined','Quarantined'),('out','Out of stock')] %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-secondary">Apply filters</button></div>
+  </form>
+</div>
+<div class="panel table-responsive">
+  <table class="table align-middle inventory-table"><thead><tr><th>Medicine</th><th>Batch / lot</th><th>Expiry</th><th>On hand</th><th>Storage</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  {% for row in rows %}{% set batch = row.batch %}
+    <tr>
+      <td><div class="fw-semibold">{{ batch.medicine.generic_name }}</div><small class="text-muted">{{ batch.medicine.brand_name or '' }} {{ batch.medicine.strength or '' }}</small></td>
+      <td><code>{{ batch.batch_number }}</code><br><small class="text-muted">{{ batch.supplier.name if batch.supplier else 'Supplier not recorded' }}</small></td>
+      <td>{{ batch.expiry_date.strftime('%d %b %Y') if batch.expiry_date else 'Not recorded' }}{% if row.days_left is not none and row.days_left >= 0 %}<br><small class="text-muted">{{ row.days_left }} day(s) left</small>{% endif %}</td>
+      <td class="fw-semibold">{{ batch.quantity }}</td>
+      <td>{{ batch.storage_location or '—' }}</td>
+      <td>
+        {% if row.status == 'Expired' %}<span class="status status-danger">Expired</span>
+        {% elif row.status.startswith('Critical') %}<span class="status status-danger">{{ row.status }}</span>
+        {% elif row.status.startswith('Warning') or row.status.startswith('Upcoming') %}<span class="status status-warning">{{ row.status }}</span>
+        {% elif row.status == 'Quarantined' %}<span class="status status-neutral">Quarantined</span>
+        {% elif row.status == 'Out of stock' %}<span class="status status-neutral">Out of stock</span>
+        {% else %}<span class="status status-good">{{ row.status }}</span>{% endif %}
+        {% if batch.is_quarantined and batch.quarantine_reason %}<small class="form-hint">{{ batch.quarantine_reason }}</small>{% endif %}
+      </td>
+      <td class="actions-cell">
+        {% if current_user.role in ['admin', 'pharmacist', 'inventory'] %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('inventory.adjustment', batch_id=batch.id) }}">Adjust</a>
+          <form method="post" action="{{ url_for('inventory.quarantine', batch_id=batch.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if batch.is_quarantined %}<input type="hidden" name="quarantine" value="no"><button class="btn btn-sm btn-outline-success" type="submit">Release</button>
+            {% else %}<input type="hidden" name="quarantine" value="yes"><input type="hidden" name="reason" value="Placed in quarantine for review"><button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Quarantine this batch? It will no longer be available for dispensing.')">Quarantine</button>{% endif %}
+          </form>
+        {% else %}<span class="text-muted">—</span>{% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted py-5">No inventory batches match this filter. Receive stock to create your first batch record.</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="table-footer">Showing up to 500 batch records. Use search and filters to narrow the list.</div>
+</div>
+{% endblock %}

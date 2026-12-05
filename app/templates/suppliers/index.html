@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Suppliers · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">DIRECTORY</p><h1>Suppliers</h1><p class="text-muted">Manage supplier contacts and purchasing relationships.</p></div>
+  {% if current_user.role in ['admin','pharmacist','inventory'] %}<a class="btn btn-primary" href="{{ url_for('suppliers.create') }}">+ Add supplier</a>{% endif %}
+</div>
+<div class="panel table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Supplier</th><th>Contact person</th><th>Email</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for supplier in suppliers %}
+      <tr>
+        <td><div class="fw-semibold">{{ supplier.name }}</div><small class="text-muted">{{ supplier.address or '' }}</small></td>
+        <td>{{ supplier.contact_person or '—' }}</td><td>{{ supplier.email or '—' }}</td><td>{{ supplier.phone or '—' }}</td>
+        <td>{% if supplier.is_active %}<span class="status status-good">Active</span>{% else %}<span class="status status-neutral">Inactive</span>{% endif %}</td>
+        <td>
+          {% if current_user.role in ['admin','pharmacist','inventory'] %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('suppliers.edit', supplier_id=supplier.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('suppliers.toggle_active', supplier_id=supplier.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if supplier.is_active %}<button class="btn btn-sm btn-outline-danger" onclick="return confirm('Deactivate this supplier? Existing purchase history will remain.')">Deactivate</button>
+              {% else %}<button class="btn btn-sm btn-outline-success">Activate</button>{% endif %}
+            </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted py-5">No suppliers registered. Add a supplier before creating a purchase order.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

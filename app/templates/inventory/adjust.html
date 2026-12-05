@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Adjust batch stock · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STOCK CONTROL</p><h1>Adjust stock count</h1><p class="text-muted">Enter the physical count. MedVantage records only the difference.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('inventory.index') }}">Back to inventory</a></div>
+<div class="panel form-panel">
+  <div class="row g-3 mb-4">
+    <div class="col-md-6"><div class="info-tile"><small>Medicine</small><strong>{{ batch.medicine.generic_name }} {{ batch.medicine.strength or '' }}</strong></div></div>
+    <div class="col-md-3"><div class="info-tile"><small>Batch / lot</small><strong>{{ batch.batch_number }}</strong></div></div>
+    <div class="col-md-3"><div class="info-tile"><small>Recorded on-hand quantity</small><strong>{{ batch.quantity }}</strong></div></div>
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label">New physical count *</label><input class="form-control" type="number" name="counted_quantity" min="0" max="100000000" value="{{ batch.quantity }}" required></div>
+    <div class="mb-4"><label class="form-label">Reason for adjustment *</label><textarea class="form-control" name="reason" rows="3" minlength="4" maxlength="1000" required placeholder="e.g. Physical stock count found 2 additional units"></textarea></div>
+    <div class="alert alert-warning small">Adjustments are recorded in the permanent stock movement history. The quantity cannot be reduced below zero.</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save physical count</button><a class="btn btn-light" href="{{ url_for('inventory.index') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

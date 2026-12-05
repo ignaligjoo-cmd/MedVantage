@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Initial setup · MedVantage{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <div class="brand justify-content-center mb-3"><span class="brand-mark">+</span><span>MedVantage</span></div>
+  <h1 class="h4 text-center">Create administrator</h1><p class="text-muted text-center mb-4">This setup is available only until the first account is created.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label">Full name</label><input class="form-control mb-3" name="full_name" required>
+    <label class="form-label">Email address</label><input class="form-control mb-3" type="email" name="email" required>
+    <label class="form-label">Password (12+ characters, letters and numbers)</label><input class="form-control mb-4" type="password" name="password" minlength="12" required>
+    <button class="btn btn-primary w-100">Create administrator</button>
+  </form>
+</div>
+{% endblock %}

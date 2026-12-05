@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if purchase else 'New' }} purchase order · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PROCUREMENT</p><h1>{{ 'Edit draft purchase order' if purchase else 'New purchase order' }}</h1><p class="text-muted">Choose a supplier and list the medicines and quantities to order.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('operations.purchase_detail', purchase_id=purchase.id) if purchase else url_for('operations.purchases') }}">Back</a></div>
+<div class="panel form-panel">
+  {% if not suppliers %}<div class="alert alert-warning">Register and activate a supplier before creating a purchase order. <a href="{{ url_for('suppliers.create') }}">Add supplier</a>.</div>{% endif %}
+  {% if not medicines %}<div class="alert alert-warning">Register at least one active medicine before creating a purchase order.</div>{% endif %}
+  <form method="post" id="purchaseForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3 mb-4">
+      <div class="col-md-7"><label class="form-label">Supplier *</label><select class="form-select" name="supplier_id" required><option value="">Choose supplier</option>{% for supplier in suppliers %}<option value="{{ supplier.id }}" {% if purchase and purchase.supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-5"><label class="form-label">Order notes</label><input class="form-control" name="notes" maxlength="3000" value="{{ purchase.notes if purchase else '' }}" placeholder="Optional delivery or quotation reference"></div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">Order items</h2><button type="button" class="btn btn-sm btn-outline-primary" id="addLine">+ Add item</button></div>
+    <div id="purchaseLines">
+      {% if purchase %}
+        {% for item in purchase.items %}
+        <div class="purchase-line row g-2 align-items-end mb-3">
+          <div class="col-md-6"><label class="form-label">Medicine *</label><select class="form-select" name="medicine_id" required><option value="">Choose medicine</option>{% for medicine in medicines %}<option value="{{ medicine.id }}" {% if item.medicine_id == medicine.id %}selected{% endif %}>{{ medicine.generic_name }}{% if medicine.brand_name %} · {{ medicine.brand_name }}{% endif %} {{ medicine.strength or '' }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label">Quantity *</label><input class="form-control" type="number" name="quantity" min="1" max="100000000" required value="{{ item.quantity }}"></div>
+          <div class="col-md-2"><label class="form-label">Unit cost (₱)</label><input class="form-control" type="number" name="unit_cost" min="0" step="0.01" value="{{ item.unit_cost if item.unit_cost is not none else '' }}"></div>
+          <div class="col-md-1"><button class="btn btn-outline-danger remove-line" type="button" title="Remove item">×</button></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="purchase-line row g-2 align-items-end mb-3">
+          <div class="col-md-6"><label class="form-label">Medicine *</label><select class="form-select" name="medicine_id" required><option value="">Choose medicine</option>{% for medicine in medicines %}<option value="{{ medicine.id }}">{{ medicine.generic_name }}{% if medicine.brand_name %} · {{ medicine.brand_name }}{% endif %} {{ medicine.strength or '' }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label">Quantity *</label><input class="form-control" type="number" name="quantity" min="1" max="100000000" required></div>
+          <div class="col-md-2"><label class="form-label">Unit cost (₱)</label><input class="form-control" type="number" name="unit_cost" min="0" step="0.01"></div>
+          <div class="col-md-1"><button class="btn btn-outline-danger remove-line" type="button" title="Remove item">×</button></div>
+        </div>
+      {% endif %}
+    </div>
+    <template id="lineTemplate"><div class="purchase-line row g-2 align-items-end mb-3">
+      <div class="col-md-6"><label class="form-label">Medicine *</label><select class="form-select" name="medicine_id" required><option value="">Choose medicine</option>{% for medicine in medicines %}<option value="{{ medicine.id }}">{{ medicine.generic_name }}{% if medicine.brand_name %} · {{ medicine.brand_name }}{% endif %} {{ medicine.strength or '' }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label">Quantity *</label><input class="form-control" type="number" name="quantity" min="1" max="100000000" required></div>
+      <div class="col-md-2"><label class="form-label">Unit cost (₱)</label><input class="form-control" type="number" name="unit_cost" min="0" step="0.01"></div>
+      <div class="col-md-1"><button class="btn btn-outline-danger remove-line" type="button" title="Remove item">×</button></div>
+    </div></template>
+    <div class="alert alert-info small mt-3">This creates a draft. You can review it before placing the order. Batch number and expiry are recorded when the delivery arrives.</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary" {% if not suppliers or not medicines %}disabled{% endif %}>Save draft</button><a class="btn btn-light" href="{{ url_for('operations.purchases') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const container = document.getElementById('purchaseLines');
+  const template = document.getElementById('lineTemplate');
+  document.getElementById('addLine').addEventListener('click', () => container.appendChild(template.content.cloneNode(true)));
+  container.addEventListener('click', (event) => {
+    const button = event.target.closest('.remove-line');
+    if (!button) return;
+    const lines = container.querySelectorAll('.purchase-line');
+    if (lines.length <= 1) {
+      lines[0].querySelectorAll('input').forEach(input => input.value = '');
+      lines[0].querySelector('select').value = '';
+    } else button.closest('.purchase-line').remove();
+  });
+})();
+</script>
+{% endblock %}

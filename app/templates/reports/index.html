@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Reports & analytics · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">INSIGHTS & RECORDS</p><h1>Reports & analytics</h1><p class="text-muted">Review stock health, expiry risk, stock movements, purchasing and dispensing activity.</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{{ url_for('operations.report_export', export_format='csv', type=report.report_type, start_date=report.start_date.isoformat(), end_date=report.end_date.isoformat()) }}">CSV</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('operations.report_export', export_format='xlsx', type=report.report_type, start_date=report.start_date.isoformat(), end_date=report.end_date.isoformat()) }}">Excel</a>
+    <a class="btn btn-primary" href="{{ url_for('operations.report_export', export_format='pdf', type=report.report_type, start_date=report.start_date.isoformat(), end_date=report.end_date.isoformat()) }}">PDF</a>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <form method="get" class="row g-3 align-items-end">
+    <div class="col-md-4"><label class="form-label" for="reportType">Report</label><select class="form-select" id="reportType" name="type">
+      {% for value, label in [('inventory','Inventory valuation'),('expiry','Expiry monitoring'),('movements','Stock movement ledger'),('purchases','Purchase receipts'),('dispensing','Dispensing history')] %}<option value="{{ value }}" {% if report.report_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-3"><label class="form-label" for="startDate">From</label><input class="form-control" id="startDate" type="date" name="start_date" value="{{ report.start_date.isoformat() }}" required></div>
+    <div class="col-md-3"><label class="form-label" for="endDate">To</label><input class="form-control" id="endDate" type="date" name="end_date" value="{{ report.end_date.isoformat() }}" required></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary">Apply filters</button></div>
+  </form>
+  <div class="form-hint mt-2">Date filters apply to movements, receipts and dispensing. Inventory and expiry are current stock snapshots. Maximum reporting period: 3 years.</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Active medicines</span><strong>{{ report.summary.medicine_count }}</strong><small>Registered catalog records</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Units on hand</span><strong>{{ "{:,.0f}".format(report.summary.total_on_hand) }}</strong><small>{{ "{:,.0f}".format(report.summary.available_units) }} eligible for dispensing</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Low-stock medicines</span><strong>{{ report.summary.low_stock_count }}</strong><small>At or below minimum stock</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Stock value estimate</span><strong>₱{{ "{:,.2f}".format(report.summary.stock_value) }}</strong><small>Based on recorded purchase costs</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Expired units</span><strong>{{ "{:,.0f}".format(report.summary.expired_units) }}</strong><small>Excluded from eligible stock</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Expiring within 30 days</span><strong>{{ "{:,.0f}".format(report.summary.expiring_30_units) }}</strong><small>{{ "{:,.0f}".format(report.summary.expiring_90_units) }} units within 90 days</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Stock increases in period</span><strong>{{ "{:,.0f}".format(report.summary.movement_in) }}</strong><small>All positive ledger movements</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Stock reductions in period</span><strong>{{ "{:,.0f}".format(report.summary.movement_out) }}</strong><small>Dispensing and negative adjustments</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Stock dispensed in period</span><strong>{{ "{:,.0f}".format(report.summary.dispensing_units) }}</strong><small>Recorded dispensing items</small></div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card"><span>Received purchase value</span><strong>₱{{ "{:,.2f}".format(report.summary.purchase_value) }}</strong><small>{{ report.summary.receipt_count }} receipt(s) in period</small></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-6"><div class="panel chart-panel"><div class="panel-heading"><div><h2>Stock movement</h2><p>Positive and negative stock ledger units by month.</p></div></div><div class="chart-wrap"><canvas id="movementChart"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="panel chart-panel"><div class="panel-heading"><div><h2>Expiry exposure</h2><p>Current units grouped by expiry condition.</p></div></div><div class="chart-wrap"><canvas id="expiryChart"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="panel chart-panel"><div class="panel-heading"><div><h2>Dispensing activity</h2><p>Recorded dispensing units by month.</p></div></div><div class="chart-wrap"><canvas id="dispensingChart"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="panel chart-panel"><div class="panel-heading"><div><h2>Received purchase value</h2><p>Value of received purchase lines by month.</p></div></div><div class="chart-wrap"><canvas id="purchaseChart"></canvas></div></div></div>
+</div>
+
+<div class="panel mb-4">
+  <div class="panel-heading"><div><h2>Low-stock watchlist</h2><p>Medicines with eligible stock at or below their configured minimum.</p></div><a href="{{ url_for('medicines.index') }}">Open catalog →</a></div>
+  {% if report.low_stock_rows %}
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Medicine</th><th>Strength</th><th>Eligible stock</th><th>Minimum</th><th>Difference</th></tr></thead><tbody>
+    {% for medicine in report.low_stock_rows %}<tr><td class="fw-semibold">{{ medicine.generic_name }}</td><td>{{ medicine.strength or '—' }}</td><td><span class="status status-warning">{{ medicine.available_stock }}</span></td><td>{{ medicine.minimum_stock }}</td><td>{{ medicine.available_stock - medicine.minimum_stock }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state py-4">No medicines are currently at or below their minimum stock level.</div>{% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-heading"><div><h2>{{ report.report_label }}</h2><p>{{ report.row_count }} record(s) in this report.</p></div><span class="text-muted small">{{ report.start_date.strftime('%d %b %Y') }} – {{ report.end_date.strftime('%d %b %Y') }}</span></div>
+  {% if report.truncated %}<div class="alert alert-warning">This on-screen report is limited to the first 10,000 records. Summary totals are calculated independently across the full selected period.</div>{% endif %}
+  <div class="table-responsive"><table class="table align-middle report-table"><thead><tr>{% for header in report.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>
+    {% for row in report.rows %}<tr>{% for value in row %}<td>{{ value if value is not none and value != '' else '—' }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ report.headers|length }}" class="text-center text-muted py-5">No records match the selected report and date range.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if report.truncated %}<div class="table-footer">Showing the first 10,000 rows. Refine the date range to narrow the results.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script id="report-chart-data" type="application/json">{{ report.charts|tojson }}</script>
+<script src="{{ url_for('static', filename='js/report-charts.js') }}"></script>
+{% endblock %}

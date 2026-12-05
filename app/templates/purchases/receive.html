@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Receive {{ purchase.reference_number }} · MedVantage{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PURCHASE RECEIVING</p><h1>Receive delivery</h1><p class="text-muted">{{ purchase.reference_number }} · {{ purchase.supplier.name }}</p></div><a class="btn btn-outline-secondary" href="{{ url_for('operations.purchase_detail', purchase_id=purchase.id) }}">Back to order</a></div>
+<div class="panel form-panel">
+  <div class="alert alert-info small">Enter only quantities that arrived in this delivery. Each received quantity will be posted to the selected batch and recorded in stock movement history. Partial deliveries are supported.</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for item in outstanding_items %}
+      <div class="border rounded-3 p-3 mb-3">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><div><strong>{{ item.medicine.generic_name }}</strong><div class="text-muted small">{{ item.medicine.brand_name or '' }} {{ item.medicine.strength or '' }} {{ item.medicine.dosage_form or '' }}</div></div><span class="status status-warning">{{ item.outstanding_quantity }} outstanding / {{ item.quantity }} ordered</span></div>
+        <div class="row g-3">
+          <div class="col-md-3"><label class="form-label">Received quantity</label><input class="form-control" type="number" min="0" max="{{ item.outstanding_quantity }}" name="quantity_{{ item.id }}" value="0"></div>
+          <div class="col-md-5"><label class="form-label">Batch / lot number *</label><input class="form-control" name="batch_number_{{ item.id }}" maxlength="100" placeholder="Supplier lot number"></div>
+          <div class="col-md-4"><label class="form-label">Expiry date</label><input class="form-control" type="date" min="{{ today.isoformat() }}" name="expiry_date_{{ item.id }}"></div>
+          <div class="col-md-4"><label class="form-label">Unit cost (₱)</label><input class="form-control" type="number" min="0" step="0.01" name="unit_cost_{{ item.id }}" value="{{ item.unit_cost if item.unit_cost is not none else '' }}"></div>
+          <div class="col-md-8"><label class="form-label">Storage location</label><input class="form-control" name="storage_location_{{ item.id }}" maxlength="120" placeholder="e.g. Cabinet A · Shelf 2"></div>
+        </div>
+      </div>
+    {% else %}<div class="empty-state">All quantities have already been received.</div>{% endfor %}
+    <div class="mb-3"><label class="form-label">Receipt notes</label><textarea class="form-control" name="notes" rows="2" maxlength="2000" placeholder="Delivery note, invoice number or discrepancies"></textarea></div>
+    <div class="d-flex gap-2"><button class="btn btn-primary" {% if not outstanding_items %}disabled{% endif %}>Post receipt and update stock</button><a class="btn btn-light" href="{{ url_for('operations.purchase_detail', purchase_id=purchase.id) }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
